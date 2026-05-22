@@ -1,0 +1,15 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+opencv-python
+numpy
+deepface
+tf-keras
+mediapipe
+torch
+imageio-ffmpeg
+sqlalchemy
+fastapi
+uvicorn[standard]
+httpx
+requests
+cryptography
+python-dotenv

@@ -1,0 +1,75 @@
+# ===== MAXFIY — hech qachon GitHub'ga chiqmasligi kerak =====
+# AES-256 shifrlash kaliti
+secret.key
+*.key
+*.enc
+
+# Telegram token va boshqa maxfiy sozlamalar (.env.example namuna sifatida qoladi)
+.env
+
+# Ma'lumotlar bazasi — real bolalar ma'lumoti
+*.db
+*.sqlite
+*.sqlite3
+attendance.db
+
+# ===== BIOMETRIK MA'LUMOT VA RASMLAR =====
+known_faces/
+test_images/
+output/
+*.jpg
+*.jpeg
+*.png
+*.bmp
+
+# ===== AI MODELLAR (avtomatik yuklab olinadi, og'ir fayllar) =====
+models/
+*.onnx
+*.task
+*.tflite
+*.h5
+*.weights
+
+# ===== STRATEGIK HUJJATLAR (reja, tahlil, pitch) =====
+# Barcha .md hujjatlar — loyiha tahlili, arxitektura, UI reja va h.k.
+*.md
+
+# Pitch — build_pitch.py taqdimot matnini o'z ichiga oladi
+build_pitch.py
+*.pptx
+*.ppt
+*.pdf
+
+# ===== PYTHON =====
+venv/
+env/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+
+# ===== NODE / FRONTEND BUILD =====
+node_modules/
+dashboard/node_modules/
+dashboard/dist/
+dist/
+build/
+*.log
+npm-debug.log*
+
+# ===== IDE / OPERATSION TIZIM =====
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== VAQTINCHALIK FAYLLAR =====
+*.tmp
+*.bak
+*.swp
+pitch_b64.txt
