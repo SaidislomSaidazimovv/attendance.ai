@@ -1,14 +1,13 @@
 """Davomatni qayd qilish — ma'lumotlar bazasiga (SQLAlchemy orqali).
 
-Bola tanilganda log_arrival() chaqiriladi: agar bola bugun birinchi marta
-kelgan bo'lsa — Davomat yozuvi yaratiladi va True qaytadi. Takror bo'lsa False
-(takror Telegram xabarining oldini oladi).
+Sportchi tanilganda log_event() chaqiriladi: holatiga qarab KIRDI yoki
+CHIQDI yoziladi. Cooldown ichidagi takror hodisalar e'tiborsiz qoldiriladi.
 """
 import datetime
 
 import config
 import database
-from database import Bola, Davomat
+from database import Sportchi, Davomat
 
 
 def _today_range():
@@ -17,26 +16,26 @@ def _today_range():
     return start, start + datetime.timedelta(days=1)
 
 
-def _get_or_create_bola(session, name):
-    """Ismi bo'yicha bolani topadi; bo'lmasa — yangi yaratadi."""
-    bola = session.query(Bola).filter_by(ism=name).first()
-    if bola is None:
-        bola = Bola(ism=name)
-        session.add(bola)
+def _get_or_create_sportchi(session, name):
+    """Ismi bo'yicha sportchini topadi; bo'lmasa — yangi yaratadi."""
+    sportchi = session.query(Sportchi).filter_by(ism=name).first()
+    if sportchi is None:
+        sportchi = Sportchi(ism=name)
+        session.add(sportchi)
         session.commit()
-    return bola
+    return sportchi
 
 
 def already_logged(name):
-    """Bu bola bugun allaqachon KIRDI deb qayd etilganmi?"""
+    """Bu sportchi bugun allaqachon KIRDI deb qayd etilganmi?"""
     s = database.get_session()
     try:
-        bola = s.query(Bola).filter_by(ism=name).first()
-        if bola is None:
+        sportchi = s.query(Sportchi).filter_by(ism=name).first()
+        if sportchi is None:
             return False
         start, end = _today_range()
         return s.query(Davomat).filter(
-            Davomat.bola_id == bola.id,
+            Davomat.sportchi_id == sportchi.id,
             Davomat.holat == "KIRDI",
             Davomat.vaqt >= start, Davomat.vaqt < end,
         ).first() is not None
@@ -45,22 +44,22 @@ def already_logged(name):
 
 
 def log_arrival(name):
-    """Bolaning kelganini qayd qiladi.
+    """Sportchining kelganini qayd qiladi.
 
     Yangi qayd bo'lsa True, bugun allaqachon qayd etilgan bo'lsa False.
     """
     s = database.get_session()
     try:
-        bola = _get_or_create_bola(s, name)
+        sportchi = _get_or_create_sportchi(s, name)
         start, end = _today_range()
         exists = s.query(Davomat).filter(
-            Davomat.bola_id == bola.id,
+            Davomat.sportchi_id == sportchi.id,
             Davomat.holat == "KIRDI",
             Davomat.vaqt >= start, Davomat.vaqt < end,
         ).first()
         if exists:
             return False
-        s.add(Davomat(bola_id=bola.id, holat="KIRDI"))
+        s.add(Davomat(sportchi_id=sportchi.id, holat="KIRDI"))
         s.commit()
         return True
     finally:
@@ -72,33 +71,33 @@ def today_arrivals():
     s = database.get_session()
     try:
         start, end = _today_range()
-        rows = (s.query(Davomat, Bola)
-                .join(Bola, Davomat.bola_id == Bola.id)
+        rows = (s.query(Davomat, Sportchi)
+                .join(Sportchi, Davomat.sportchi_id == Sportchi.id)
                 .filter(Davomat.holat == "KIRDI",
                         Davomat.vaqt >= start, Davomat.vaqt < end)
                 .order_by(Davomat.vaqt.desc())
                 .all())
-        return [(bola.ism, dav.vaqt) for dav, bola in rows]
+        return [(sportchi.ism, dav.vaqt) for dav, sportchi in rows]
     finally:
         s.close()
 
 
 def log_event(name):
-    """Bola tanilganda chaqiriladi — holatiga qarab KIRDI yoki CHIQDI yozadi.
+    """Sportchi tanilganda chaqiriladi — holatiga qarab KIRDI yoki CHIQDI yozadi.
 
-    Bola hozir tashqarida bo'lsa (oxirgi hodisa CHIQDI yoki umuman yo'q) -> KIRDI.
+    Sportchi tashqarida bo'lsa (oxirgi hodisa CHIQDI yoki umuman yo'q) -> KIRDI.
     Ichkarida bo'lsa (oxirgi hodisa KIRDI) -> CHIQDI.
-    Cooldown ichida takror ko'rinса — e'tiborsiz qoldiriladi.
+    Cooldown ichida takror ko'rinsa — e'tiborsiz qoldiriladi.
 
     Qaytaradi: (yozildi: bool, holat: str|None).
        (True, "KIRDI") / (True, "CHIQDI") / (False, None)
     """
     s = database.get_session()
     try:
-        bola = _get_or_create_bola(s, name)
+        sportchi = _get_or_create_sportchi(s, name)
         start, end = _today_range()
         last = (s.query(Davomat)
-                .filter(Davomat.bola_id == bola.id,
+                .filter(Davomat.sportchi_id == sportchi.id,
                         Davomat.vaqt >= start, Davomat.vaqt < end)
                 .order_by(Davomat.vaqt.desc())
                 .first())
@@ -109,7 +108,7 @@ def log_event(name):
             keyingi = "CHIQDI" if last.holat == "KIRDI" else "KIRDI"
         else:
             keyingi = "KIRDI"
-        s.add(Davomat(bola_id=bola.id, holat=keyingi))
+        s.add(Davomat(sportchi_id=sportchi.id, holat=keyingi))
         s.commit()
         return True, keyingi
     finally:
@@ -121,22 +120,22 @@ def today_events():
     s = database.get_session()
     try:
         start, end = _today_range()
-        rows = (s.query(Davomat, Bola)
-                .join(Bola, Davomat.bola_id == Bola.id)
+        rows = (s.query(Davomat, Sportchi)
+                .join(Sportchi, Davomat.sportchi_id == Sportchi.id)
                 .filter(Davomat.vaqt >= start, Davomat.vaqt < end)
                 .order_by(Davomat.vaqt.desc())
                 .all())
-        return [(bola.ism, dav.vaqt, dav.holat) for dav, bola in rows]
+        return [(sportchi.ism, dav.vaqt, dav.holat) for dav, sportchi in rows]
     finally:
         s.close()
 
 
 def today_present_count():
-    """Bugun kelgan (kamida bitta KIRDI) alohida bolalar soni."""
+    """Bugun kelgan (kamida bitta KIRDI) alohida sportchilar soni."""
     s = database.get_session()
     try:
         start, end = _today_range()
-        return (s.query(Davomat.bola_id)
+        return (s.query(Davomat.sportchi_id)
                 .filter(Davomat.holat == "KIRDI",
                         Davomat.vaqt >= start, Davomat.vaqt < end)
                 .distinct()
@@ -155,36 +154,36 @@ def today_count(name=None):
             Davomat.vaqt >= start, Davomat.vaqt < end,
         )
         if name is not None:
-            bola = s.query(Bola).filter_by(ism=name).first()
-            if bola is None:
+            sportchi = s.query(Sportchi).filter_by(ism=name).first()
+            if sportchi is None:
                 return 0
-            q = q.filter(Davomat.bola_id == bola.id)
+            q = q.filter(Davomat.sportchi_id == sportchi.id)
         return q.count()
     finally:
         s.close()
 
 
 def get_chat_id(name):
-    """Bolaning ota-onasi Telegram chat_id sini qaytaradi (yo'q bo'lsa "")."""
+    """Sportchining ota-onasi Telegram chat_id sini qaytaradi (yo'q bo'lsa "")."""
     s = database.get_session()
     try:
-        bola = s.query(Bola).filter_by(ism=name).first()
-        return (bola.telegram_chat_id or "") if bola else ""
+        sportchi = s.query(Sportchi).filter_by(ism=name).first()
+        return (sportchi.telegram_chat_id or "") if sportchi else ""
     finally:
         s.close()
 
 
-def delete_child(name):
-    """Bolani va uning barcha davomat yozuvlarini o'chiradi (cascade).
+def delete_sportchi(name):
+    """Sportchini va uning barcha davomat yozuvlarini o'chiradi (cascade).
 
     Topilsa True, topilmasa False qaytaradi.
     """
     s = database.get_session()
     try:
-        bola = s.query(Bola).filter_by(ism=name).first()
-        if bola is None:
+        sportchi = s.query(Sportchi).filter_by(ism=name).first()
+        if sportchi is None:
             return False
-        s.delete(bola)
+        s.delete(sportchi)
         s.commit()
         return True
     finally:
@@ -202,3 +201,7 @@ def reset():
         s.commit()
     finally:
         s.close()
+
+
+# Eski testlar bilan moslik uchun nom
+delete_child = delete_sportchi

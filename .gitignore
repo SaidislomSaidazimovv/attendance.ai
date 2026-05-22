@@ -31,8 +31,10 @@ models/
 *.weights
 
 # ===== STRATEGIK HUJJATLAR (reja, tahlil, pitch) =====
-# Barcha .md hujjatlar — loyiha tahlili, arxitektura, UI reja va h.k.
+# Strategik .md hujjatlar maxfiy qoladi (STRATEGIYA, ARXITEKTURA, UI-REJA,
+# REJA) — lekin README.md repozitoriyda bo'lishi SHART (hakaton talabi).
 *.md
+!README.md
 
 # Pitch — build_pitch.py taqdimot matnini o'z ichiga oladi
 build_pitch.py

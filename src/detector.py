@@ -27,6 +27,10 @@ COLOR_BLUE = (235, 99, 37)     # #2563EB — chiqdi (CHIQDI)
 
 _detector = None
 
+# Aniqlash uchun kadr shu kenglikka kichraytiriladi — YuNet ancha tez ishlaydi.
+# Video to'liq sifatda qoladi, faqat aniqlash kichik nusxada bajariladi.
+_DETECT_WIDTH = 640
+
 
 def _ensure_model():
     """Model fayli yo'q bo'lsa, yuklab oladi."""
@@ -53,18 +57,29 @@ def _get_detector():
 def detect_faces(frame):
     """Kadrda yuzlarni topadi.
 
+    Katta kadrlar aniqlash uchun ~640px ga kichraytiriladi (tezlik uchun),
+    natija koordinatalari asl o'lchamga qayta masshtablanadi.
     Qaytaradi: [(x, y, w, h), ...] — har bir yuzning to'rtburchagi.
     """
     det = _get_detector()
     h, w = frame.shape[:2]
-    det.setInputSize((w, h))
-    _, faces = det.detect(frame)
+    if w > _DETECT_WIDTH:
+        scale = _DETECT_WIDTH / w
+        small = cv2.resize(frame, (_DETECT_WIDTH, max(1, int(h * scale))))
+    else:
+        scale = 1.0
+        small = frame
+    sh, sw = small.shape[:2]
+    det.setInputSize((sw, sh))
+    _, faces = det.detect(small)
     if faces is None:
         return []
+    inv = 1.0 / scale
     result = []
     for f in faces:
-        x, y = max(0, int(f[0])), max(0, int(f[1]))
-        fw, fh = int(f[2]), int(f[3])
+        x = max(0, int(f[0] * inv))
+        y = max(0, int(f[1] * inv))
+        fw, fh = int(f[2] * inv), int(f[3] * inv)
         result.append((x, y, fw, fh))
     return result
 

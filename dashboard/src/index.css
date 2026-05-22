@@ -3,10 +3,13 @@
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
+  /* Kutilmagan gorizontal scroll'ning oldini olamiz */
+  overflow-x: hidden;
 }
 
 ::selection {
@@ -26,4 +29,9 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #cbd5e1;
+}
+
+/* Tugma va kartalar uchun bir tekis o'tish */
+button {
+  cursor: pointer;
 }

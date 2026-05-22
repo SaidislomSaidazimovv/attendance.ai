@@ -62,3 +62,9 @@ DATABASE_URL = "sqlite:///" + os.path.join(BASE_DIR, "attendance.db")
 #                        shu manzilga yuboriladi; demo uchun qulay).
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+
+# --- AI Insights (LLM) ---
+# Gemini API kaliti .env faylidan o'qiladi. Sozlanmasa — AI Insights
+# zaxira (shablon) rejimida ishlaydi, tizim baribir to'liq ishlaydi.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")

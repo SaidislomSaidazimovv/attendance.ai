@@ -35,19 +35,25 @@ def main():
     print(f"[3] POST takror        -> {r.json()}")
     results.append(r.json().get("qayd_etildi") is False)
 
-    # 4) GET /api/bolalar
-    r = client.get("/api/bolalar")
-    bolalar = r.json()
-    found = any(b["ism"] == TEST for b in bolalar)
-    print(f"[4] GET /api/bolalar   -> {len(bolalar)} ta bola, TEST bor: {found}")
+    # 4) GET /api/sportchilar
+    r = client.get("/api/sportchilar")
+    sportchilar = r.json()
+    found = any(x["ism"] == TEST for x in sportchilar)
+    print(f"[4] GET /api/sportchilar -> {len(sportchilar)} ta, TEST bor: {found}")
     results.append(r.status_code == 200 and found)
 
     # 5) GET /api/dashboard
     r = client.get("/api/dashboard")
     d = r.json()
     print(f"[5] GET /api/dashboard -> keldi={d.get('keldi')}, "
-          f"jami={d.get('jami_bolalar')}, jonli_oqim={len(d.get('jonli_oqim', []))}")
+          f"jami={d.get('jami_sportchilar')}, "
+          f"jonli_oqim={len(d.get('jonli_oqim', []))}")
     results.append(r.status_code == 200 and d.get("keldi", 0) >= 1)
+
+    # 7) GET /api/guruhlar
+    r = client.get("/api/guruhlar")
+    print(f"[7] GET /api/guruhlar  -> {r.status_code}  {len(r.json())} ta guruh")
+    results.append(r.status_code == 200 and isinstance(r.json(), list))
 
     # 6) GET /api/skaner/holat — skaner o'chiq holatda javob beradimi
     r = client.get("/api/skaner/holat")

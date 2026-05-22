@@ -16,7 +16,7 @@ import detector
 import enrollment
 import recognizer
 import attendance
-from database import Bola
+from database import Sportchi
 
 TEST_IMAGES_DIR = os.path.join(config.BASE_DIR, "test_images")
 TEST_NAME = "TEST_ENROLL_LENA"
@@ -57,10 +57,11 @@ def main():
     print(f"[2] yuz fayli        -> {file_ok}  ({face_path})")
     results.append(file_ok)
 
-    # 3) DB yozuvi yaratildimi
+    # 3) DB yozuvi yaratildimi (guruh ham bog'landimi)
     s = database.get_session()
-    bola = s.query(Bola).filter_by(ism=TEST_NAME).first()
-    db_ok = bola is not None and bola.guruh == "Quyosh guruhi"
+    sportchi = s.query(Sportchi).filter_by(ism=TEST_NAME).first()
+    db_ok = (sportchi is not None and sportchi.guruh is not None
+             and sportchi.guruh.nom == "Quyosh guruhi")
     s.close()
     print(f"[3] DB yozuvi        -> {db_ok}")
     results.append(db_ok)

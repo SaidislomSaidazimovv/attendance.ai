@@ -246,17 +246,27 @@ class ScannerService:
                 missing = 0
                 box = max(faces, key=lambda f: f[2] * f[3])
 
-                # --- FAOL liveness: har kadrda ko'z pirpiratish ---
+                # --- FAOL liveness: FAQAT tanilgandan keyin, yuz cropida ---
+                # MediaPipe har kadrda butun kadrda ishlasa video sekinlashadi.
+                # Shuning uchun landmark faqat odam tanilganda va yuz bo'lagida
+                # hisoblanadi.
                 blinks = blink.blink_count if blink is not None else 0
-                try:
-                    lm = liveness.get_landmarks(frame)
-                except Exception:
-                    lm = None
-                if lm is not None:
-                    if blink is None:
-                        blink = liveness.BlinkDetector()
-                    ear = liveness.eye_aspect_ratio(lm, w, h)
-                    blinks = blink.update(ear)
+                if ses["name"] is not None and not ses["logged"]:
+                    bx, by, bw, bh = box
+                    pad = int(0.20 * max(bw, bh))
+                    x0, y0 = max(0, bx - pad), max(0, by - pad)
+                    x1, y1 = min(w, bx + bw + pad), min(h, by + bh + pad)
+                    fcrop = frame[y0:y1, x0:x1]
+                    try:
+                        lm = liveness.get_landmarks(fcrop)
+                    except Exception:
+                        lm = None
+                    if lm is not None:
+                        if blink is None:
+                            blink = liveness.BlinkDetector()
+                        ch, cw = fcrop.shape[:2]
+                        ear = liveness.eye_aspect_ratio(lm, cw, ch)
+                        blinks = blink.update(ear)
 
                 # --- qayd etilgan: biroz "tayyor" ushlab turamiz ---
                 if ses["logged"]:

@@ -14,25 +14,45 @@ import urllib.request
 
 import cv2
 import mediapipe as mp
+import numpy as np
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision as mp_vision
 from deepface import DeepFace
 
 import config
+import detector
 
 
 # ===================== 1-QATLAM: PASSIV =====================
 
+def _crop_face(image_bgr):
+    """Eng katta yuzni biroz hoshiya bilan kesib oladi (YuNet — tez)."""
+    faces = detector.detect_faces(image_bgr)
+    if not faces:
+        return None
+    x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
+    pad = int(0.25 * max(w, h))
+    H, W = image_bgr.shape[:2]
+    x0, y0 = max(0, x - pad), max(0, y - pad)
+    x1, y1 = min(W, x + w + pad), min(H, y + h + pad)
+    return image_bgr[y0:y1, x0:x1]
+
+
 def check_passive(image_bgr):
     """Passiv anti-spoofing: kadr jonli yuzmi yoki soxta (rasm/ekran)?
 
-    DeepFace ning MiniFASNet modeli ishlatiladi.
+    Tezlik uchun yuz avval YuNet bilan kesib olinadi, so'ng DeepFace
+    MiniFASNet modeli faqat shu kichik bo'lakda ishlaydi — DeepFace
+    sekin opencv backendi bilan yuzni qaytadan QIDIRMAYDI.
     Qaytaradi: (is_real: bool, score: float). Yuz topilmasa (False, 0.0).
     """
+    crop = _crop_face(image_bgr)
+    if crop is None or crop.size == 0:
+        return False, 0.0
     try:
         faces = DeepFace.extract_faces(
-            image_bgr,
-            detector_backend="opencv",
+            crop,
+            detector_backend="skip",     # yuz allaqachon kesilgan
             anti_spoofing=True,
             enforce_detection=False,
         )
@@ -43,15 +63,28 @@ def check_passive(image_bgr):
     if not faces:
         return False, 0.0
 
-    def _area(f):
-        a = f.get("facial_area", {})
-        return a.get("w", 0) * a.get("h", 0)
-
-    face = max(faces, key=_area)
+    face = faces[0]
     is_real = bool(face.get("is_real", False))
     # DeepFace maydon nomi: antispoof_score (0-o'lchamli numpy array)
     score = float(face.get("antispoof_score", 0.0))
     return is_real, score
+
+
+def warmup():
+    """Anti-spoofing va landmark modellarini oldindan yuklaydi.
+
+    Server ishga tushganda chaqiriladi — birinchi check-in muzlamasligi uchun.
+    """
+    dummy = np.full((192, 192, 3), 128, dtype=np.uint8)
+    try:
+        DeepFace.extract_faces(dummy, detector_backend="skip",
+                               anti_spoofing=True, enforce_detection=False)
+    except Exception as e:
+        print(f"[liveness] warmup (passiv): {e}")
+    try:
+        _get_landmarker()
+    except Exception as e:
+        print(f"[liveness] warmup (landmark): {e}")
 
 
 # ===================== 2-QATLAM: FAOL (MediaPipe Tasks API) =====================

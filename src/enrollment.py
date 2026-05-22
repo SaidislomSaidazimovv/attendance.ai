@@ -1,12 +1,12 @@
-"""Bola qo'shish (enrollment) — bolani tizimga ro'yxatga olish.
+"""Sportchi qo'shish (enrollment) — sportchini tizimga ro'yxatga olish.
 
 Ro'yxatga olish 2 ishni bajaradi:
-  1. Bolaning yuz rasmini SHIFRLAB known_faces/ papkasiga saqlaydi
+  1. Sportchining yuz rasmini SHIFRLAB known_faces/ papkasiga saqlaydi
      (AES-256, crypto_store) — recognizer shu fayllardan tanish yuzlar
      bazasini quradi.
-  2. Bola yozuvini ma'lumotlar bazasiga (Bola jadvali) qo'shadi.
+  2. Sportchi yozuvini ma'lumotlar bazasiga (Sportchi jadvali) qo'shadi.
 
-Bir xil ismli bola ikki marta ro'yxatga olinmaydi (takror tekshiruvi).
+Bir xil ismli sportchi ikki marta ro'yxatga olinmaydi (takror tekshiruvi).
 """
 import time
 
@@ -15,7 +15,7 @@ import config
 import crypto_store
 import database
 import detector
-from database import Bola
+from database import Sportchi, Guruh
 
 
 def _largest_face_crop(image):
@@ -31,23 +31,37 @@ def _largest_face_crop(image):
     return image[y0:y1, x0:x1]
 
 
+def _get_or_create_guruh(session, nom):
+    """Guruh nomini topadi yoki yaratadi. Nom bo'sh bo'lsa None qaytaradi."""
+    nom = (nom or "").strip()
+    if not nom:
+        return None
+    guruh = session.query(Guruh).filter_by(nom=nom).first()
+    if guruh is None:
+        guruh = Guruh(nom=nom)
+        session.add(guruh)
+        session.commit()
+    return guruh
+
+
 def is_registered(name):
-    """Shu ismli bola allaqachon ro'yxatda bormi?"""
+    """Shu ismli sportchi allaqachon ro'yxatda bormi?"""
     s = database.get_session()
     try:
-        return (s.query(Bola)
+        return (s.query(Sportchi)
                 .filter_by(ism=(name or "").strip())
                 .first() is not None)
     finally:
         s.close()
 
 
-def enroll(name, face_image, guruh="", ota_ona_ismi="",
+def enroll(name, face_image, guruh="", tugilgan_sana="", ota_ona_ismi="",
            ota_ona_telefoni="", telegram_chat_id=""):
-    """Bolani ro'yxatga oladi.
+    """Sportchini ro'yxatga oladi.
 
-    name       — bola ismi (known_faces fayli va bazada kalit sifatida).
+    name       — sportchi ismi (known_faces fayli va bazada kalit sifatida).
     face_image — BGR rasm (webcam kadri yoki yuklangan rasm).
+    guruh      — guruh nomi (topiladi yoki yaratiladi).
 
     Qaytaradi: (muvaffaqiyat: bool, xabar: str).
     """
@@ -64,23 +78,26 @@ def enroll(name, face_image, guruh="", ota_ona_ismi="",
     # 1) Yuz rasmini SHIFRLAB known_faces/ ga saqlaymiz (AES-256)
     crypto_store.save_face(name, crop)
 
-    # 2) Bazaga Bola yozuvini qo'shamiz
+    # 2) Bazaga Sportchi yozuvini qo'shamiz
     s = database.get_session()
     try:
-        bola = Bola(ism=name, guruh=guruh, ota_ona_ismi=ota_ona_ismi,
-                    ota_ona_telefoni=ota_ona_telefoni,
-                    telegram_chat_id=telegram_chat_id, faol=True)
-        s.add(bola)
+        guruh_obj = _get_or_create_guruh(s, guruh)
+        sportchi = Sportchi(
+            ism=name, tugilgan_sana=tugilgan_sana,
+            guruh_id=(guruh_obj.id if guruh_obj else None),
+            ota_ona_ismi=ota_ona_ismi, ota_ona_telefoni=ota_ona_telefoni,
+            telegram_chat_id=telegram_chat_id, faol=True)
+        s.add(sportchi)
         s.commit()
-        bola_id = bola.id
+        sportchi_id = sportchi.id
     finally:
         s.close()
 
-    return True, f"'{name}' ro'yxatga olindi (id={bola_id})"
+    return True, f"'{name}' ro'yxatga olindi (id={sportchi_id})"
 
 
 def enroll_from_webcam(name, **kwargs):
-    """Webcam'dan kadr olib, bolani ro'yxatga oladi.
+    """Webcam'dan kadr olib, sportchini ro'yxatga oladi.
 
     Skaner xizmati ishlab turgan bo'lsa — kamerani qayta ochmasdan, o'sha
     xizmatning eng so'nggi kadridan foydalanadi (kamera bitta egaga tegishli).
@@ -131,10 +148,10 @@ def enroll_from_webcam(name, **kwargs):
 
 
 def remove_enrollment(name):
-    """Bolani tizimdan to'liq o'chiradi — yuz fayli + baza yozuvi (cascade).
+    """Sportchini tizimdan to'liq o'chiradi — yuz fayli + baza yozuvi (cascade).
 
     Topilsa True, topilmasa False qaytaradi.
     """
     name = (name or "").strip()
     crypto_store.remove_face(name)
-    return attendance.delete_child(name)
+    return attendance.delete_sportchi(name)
